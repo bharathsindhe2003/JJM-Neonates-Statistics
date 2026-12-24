@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import FetchDatafromFB from "../Services/Dashboard/FetchData";
+import FetchDatafromFBV2 from "../Services/Dashboard/FetchData_V2.js";
 
 // MUI Imports
 import Box from "@mui/material/Box";
@@ -7,20 +7,19 @@ import Backdrop from "@mui/material/Backdrop";
 import CircularProgress from "@mui/material/CircularProgress";
 
 // Custom UI componentes
-import Section1 from "../Components/Section1";
-import Section2 from "../Components/Section2";
-import Section3 from "../Components/Section3";
+// import Section1 from "../Components/Section1";
+import TrialCohortSection from "../Components/TrialCohortSection";
+import VitalsAccuracySection from "../Components/VitalsAccuracySection";
 import Navbar from "../Components/UI/Navbar";
 import Footer from "../Components/UI/Footer";
 export default function Page2() {
     const [vdaMetrics, setVdaMetrics] = useState(null);
     const [selectedVital, setSelectedVital] = useState("HR");
-    const [lastUpdated, setLastUpdated] = useState(null);
     const [loading, setLoading] = useState(true);
     useEffect(() => {
         async function getExcelData() {
             setLoading(true);
-            await FetchDatafromFB(setVdaMetrics, setLastUpdated);
+            const _ = await FetchDatafromFBV2(setVdaMetrics);
             setLoading(false);
         }
         getExcelData();
@@ -41,14 +40,9 @@ export default function Page2() {
             <Backdrop sx={{ color: "#fff", zIndex: (theme) => theme.zIndex.drawer + 1 }} open={loading}>
                 <CircularProgress color="inherit" />
             </Backdrop>
-            {/* section 0: heading*/}
             <Navbar />
-            {/* section 1 */}
-            <Section1 lastUpdated={lastUpdated} />
-            {/* section 3 */}
-            <Section3 selectedVital={selectedVital} onVitalChange={handleVitalChange} vdaMetrics={vdaMetrics} lastUpdated={lastUpdated} />
-            {/* section 2 */}
-            <Section2 lastUpdated={lastUpdated} />
+            <VitalsAccuracySection selectedVital={selectedVital} onVitalChange={handleVitalChange} vdaMetrics={vdaMetrics} />
+            <TrialCohortSection />
             <Footer />
         </Box>
     );

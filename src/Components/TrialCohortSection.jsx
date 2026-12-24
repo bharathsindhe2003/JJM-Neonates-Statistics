@@ -1,11 +1,11 @@
 import Box from "@mui/material/Box";
 import Heading from "./UI/Heading";
-import LastUpdated from "./UI/LastUpdated";
+// import LastUpdated from "./UI/LastUpdated";
 
-export default function Section2({ lastUpdated }) {
+export default function TrialCohortSection() {
     return (
         <Box
-            id="section2"
+            id="TrialCohortSection"
             sx={{
                 position: "relative",
                 display: "flex",
@@ -135,7 +135,6 @@ export default function Section2({ lastUpdated }) {
                     </Box>
                 </Box>
             </Box>
-            <LastUpdated lastUpdated={lastUpdated} />
         </Box>
     );
 }

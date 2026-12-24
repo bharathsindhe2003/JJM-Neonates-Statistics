@@ -1,3 +1,5 @@
+import { database } from "../Firebase/config.js";
+import { ref, query, get } from "firebase/database";
 import { toast } from "react-toastify";
 import { auth } from "../Firebase/config.js";
 import { signInWithEmailAndPassword } from "firebase/auth";
@@ -22,7 +24,18 @@ export default async function handleLogin(username, password, rememberMe, naviga
 
         if (response.user) {
             toast.success("Login successful");
-            navigate("/dashboard");
+            console.log("User", response.user);
+            const uid = response.user.uid;
+            const path = `/doctors/${uid}/registerId`;
+            const dashStatsQuery = query(ref(database, path));
+            const snapshot = await get(dashStatsQuery);
+            const registerId = snapshot.val();
+
+            if (uid && registerId) {
+                localStorage.setItem("doc_uid", uid);
+                localStorage.setItem("doc_registerId", registerId);
+                navigate("/dashboard");
+            }
         }
     } catch (error) {
         console.error("Error during login:", error);

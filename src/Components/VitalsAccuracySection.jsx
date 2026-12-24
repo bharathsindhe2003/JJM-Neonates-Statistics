@@ -4,10 +4,10 @@ import Tabs from "@mui/material/Tabs";
 import Tab from "@mui/material/Tab";
 import Heading from "./UI/Heading";
 import PLotVDA from "./UI/PlotVDA";
-import LastUpdated from "./UI/LastUpdated";
-import { renderSection3Charts } from "../Services/Dashboard/FetchData";
+// import LastUpdated from "./UI/LastUpdated";
+import { renderSection3Charts } from "../Services/Dashboard/FetchData_V2";
 
-export default function Section3({ selectedVital, onVitalChange, vdaMetrics, lastUpdated }) {
+export default function VitalsAccuracySection({ selectedVital, onVitalChange, vdaMetrics }) {
     const vitals = ["HR", "SPO2", "RR", "SBP", "DBP", "TEMP"];
     const currentIndex = Math.max(0, vitals.indexOf(selectedVital));
     const reference_vitals = {
@@ -189,7 +189,7 @@ export default function Section3({ selectedVital, onVitalChange, vdaMetrics, las
                     </Box>
                 </Box>
             </Box>
-            <LastUpdated lastUpdated={lastUpdated} />
+            {/* <LastUpdated lastUpdated={lastUpdated} /> */}
         </Box>
     );
 }

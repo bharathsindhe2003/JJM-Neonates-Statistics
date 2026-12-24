@@ -1,18 +1,17 @@
-import { getChart, hasChartData, showNoData } from "../ChartUtils.js";
-
-function plotPCDNOP(main_pie, data_nop) {
+import { getChart, hasChartData, showNoData } from "./ChartUtils.js";
+function plotCohortSize(main_pie, mCount, fCount) {
     try {
         if (!main_pie) return;
 
         const chart = getChart(main_pie);
-        if (!hasChartData([data_nop?.Male, data_nop?.Female])) {
+        if (mCount == 0 && fCount == 0) {
             showNoData(chart);
             return;
         }
-
+        const totCount = mCount + fCount;
         const option = {
             title: {
-                text: `Total: ${Number(data_nop.Total) || 0}`,
+                text: `Total: ${Number(totCount) || 0}`,
                 left: "center",
                 top: "center",
                 textStyle: {
@@ -51,12 +50,12 @@ function plotPCDNOP(main_pie, data_nop) {
                     },
                     data: [
                         {
-                            value: Number(data_nop.Male) || 0,
+                            value: Number(mCount) || 0,
                             name: "Male",
                             itemStyle: { color: "#03A3FF" },
                         },
                         {
-                            value: Number(data_nop.Female) || 0,
+                            value: Number(fCount) || 0,
                             name: "Female",
                             itemStyle: { color: "#EC49A7" },
                         },
@@ -71,14 +70,14 @@ function plotPCDNOP(main_pie, data_nop) {
     }
 }
 
-function plotPCDADMF(main_bar, data_adm, data_adf) {
+function plotCohortAgeDistribution(main_bar, age_dist) {
     try {
         if (!main_bar) return;
 
-        const ageBands = ["Less than 28 weeks", "28 to 31 weeks", "32 to 33 weeks", "34 to 36 weeks", "37 to 38 weeks", "39 to 40 weeks", "41 weeks and above"]; // fixed order
+        const ageBands = Object.keys(age_dist);
 
-        const maleValues = ageBands.map((band) => Number(data_adm?.[band]) || 0);
-        const femaleValues = ageBands.map((band) => Number(data_adf?.[band]) || 0);
+        const maleValues = ageBands.map((band) => Number(age_dist[band]?.m) || 0);
+        const femaleValues = ageBands.map((band) => Number(age_dist[band]?.f) || 0);
         const chart = getChart(main_bar);
         if (!hasChartData([maleValues, femaleValues])) {
             showNoData(chart);
@@ -150,4 +149,4 @@ function plotPCDADMF(main_bar, data_adm, data_adf) {
         console.error("Error in plotPCDADMF:", error);
     }
 }
-export { plotPCDNOP, plotPCDADMF };
+export { plotCohortSize, plotCohortAgeDistribution };
