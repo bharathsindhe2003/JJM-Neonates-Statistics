@@ -4,7 +4,7 @@ import DownloadIcon from "@mui/icons-material/Download";
 import Logout from "../../Services/Login/Logout";
 import downloadDashboardData from "../../Services/Dashboard/ExportData.js";
 import { useNavigate } from "react-router-dom";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 // MUI Imports
 import Typography from "@mui/material/Typography";
 import Box from "@mui/material/Box";
@@ -18,10 +18,12 @@ const sectionLinks = [
 export default function Navbar({ dashboardData }) {
     const navigate = useNavigate();
     const [activeSection, setActiveSection] = useState(sectionLinks[0].id);
+    const scrollTargetRef = useRef(null);
 
     const scrollToSection = (id) => {
         const el = document.getElementById(id);
         if (el) {
+            scrollTargetRef.current = id;
             const offset = window.innerWidth < 600 ? 180 : 96;
             const y = el.getBoundingClientRect().top + window.pageYOffset - offset;
             window.scrollTo({ top: y, behavior: "smooth" });
@@ -34,6 +36,10 @@ export default function Navbar({ dashboardData }) {
 
         const updateActiveSection = () => {
             const activationPoint = window.innerHeight * 0.35;
+            const scrollTarget = elements.find((element) => element.id === scrollTargetRef.current);
+            if (scrollTarget && scrollTarget.getBoundingClientRect().top > activationPoint) return;
+            scrollTargetRef.current = null;
+
             const sectionsAboveActivationPoint = elements
                 .map((element) => ({
                     id: element.id,
@@ -45,11 +51,17 @@ export default function Navbar({ dashboardData }) {
         };
 
         updateActiveSection();
+        const handleScrollEnd = () => {
+            scrollTargetRef.current = null;
+            updateActiveSection();
+        };
         window.addEventListener("scroll", updateActiveSection, { passive: true });
         window.addEventListener("resize", updateActiveSection);
+        window.addEventListener("scrollend", handleScrollEnd);
         return () => {
             window.removeEventListener("scroll", updateActiveSection);
             window.removeEventListener("resize", updateActiveSection);
+            window.removeEventListener("scrollend", handleScrollEnd);
         };
     }, []);
 
@@ -175,7 +187,7 @@ export default function Navbar({ dashboardData }) {
                     gap: { xs: 0.5, sm: 1 },
                 }}
             >
-                <Button
+                {/* <Button
                     variant="outlined"
                     color="inherit"
                     aria-label="Download Excel"
@@ -196,7 +208,7 @@ export default function Navbar({ dashboardData }) {
                     }}
                 >
                     <DownloadIcon />
-                </Button>
+                </Button> */}
                 <Button
                     variant="outlined"
                     color="inherit"

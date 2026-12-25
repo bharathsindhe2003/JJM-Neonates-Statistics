@@ -364,7 +364,7 @@ function plotVDPRR(small_pie_rr, data_rr) {
                 textStyle: {
                     fontSize: 10,
                 },
-                data: ["Tachypnea (>20)", "Eupnea (12-20)", "Bradypnea (<12)"],
+                data: ["Tachypnea (>60)", "Eupnea (30 - 60)", "Bradypnea (<30)"],
             },
             series: [
                 {
@@ -383,17 +383,17 @@ function plotVDPRR(small_pie_rr, data_rr) {
                     data: [
                         {
                             value: Number(data_rr?.eup) || 0,
-                            name: "Eupnea (12-20)",
+                            name: "Eupnea (30 - 60)",
                             itemStyle: { color: "#26a69a" },
                         },
                         {
                             value: Number(data_rr?.brady) || 0,
-                            name: "Bradypnea (<12)",
+                            name: "Bradypnea (<30)",
                             itemStyle: { color: "#90caf9" },
                         },
                         {
                             value: Number(data_rr?.tachy) || 0,
-                            name: "Tachypnea (>20)",
+                            name: "Tachypnea (>60)",
                             itemStyle: { color: "#ef5350" },
                         },
                     ],

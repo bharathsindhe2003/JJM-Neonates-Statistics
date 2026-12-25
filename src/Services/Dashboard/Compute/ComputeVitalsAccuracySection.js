@@ -403,7 +403,7 @@ export default function processVitalsAccuracySection(data) {
         }
 
         function categorizeRR(value, counts) {
-            if (value < 40) counts.brady++;
+            if (value < 30) counts.brady++;
             else if (value <= 60) counts.eup++;
             else counts.tachy++;
         }
@@ -519,8 +519,8 @@ export default function processVitalsAccuracySection(data) {
         ],
         RR: [
             ["> 60", "> 60", 60, false, null, false],
-            ["40 - 60", "40 - 60", 40, true, 60, true],
-            ["< 40", "< 40", null, false, 40, false],
+            ["30 - 60", "30 - 60", 30, true, 60, true],
+            ["< 30", "< 30", null, false, 30, false],
         ],
         SBP: [
             [">= 140", ">= 140", 140, true, null, false],
@@ -543,7 +543,7 @@ export default function processVitalsAccuracySection(data) {
     };
 
     // Get bin definitions
-    function getPlot3BinDefinitions(label) {
+    function getPlot4BinDefinitions(label) {
         const labelKey = String(label).toUpperCase();
         return PLOT3_BIN_DEFINITIONS[labelKey] || [];
     }
@@ -557,7 +557,7 @@ export default function processVitalsAccuracySection(data) {
     }
 
     // Assign value to a bin
-    function assignPlot3Bin(value, definitions) {
+    function assignPlot4Bin(value, definitions) {
         for (const [, binKey, lower, includeLower, upper, includeUpper] of definitions) {
             if (valueMatchesBin(value, lower, includeLower, upper, includeUpper)) {
                 return binKey;
@@ -568,7 +568,7 @@ export default function processVitalsAccuracySection(data) {
     }
 
     // Read values from an item
-    function readPlot3Values(item) {
+    function readPlot4Values(item) {
         try {
             const value = item.value !== null && item.value !== undefined ? Number(item.value) : null;
             const reference = item.ref_value !== null && item.ref_value !== undefined ? Number(item.ref_value) : null;
@@ -584,7 +584,7 @@ export default function processVitalsAccuracySection(data) {
     }
 
     // Calculate mean and sample standard deviation
-    function summarizePlot3Bin(diffs) {
+    function summarizePlot4Bin(diffs) {
         const count = diffs.length;
 
         let meanDiff = 0;
@@ -605,27 +605,27 @@ export default function processVitalsAccuracySection(data) {
         };
     }
 
-    // Main Plot 3 function
+    // Main Plot 4 function
     function calculatePlot4(data, label) {
-        const definitions = getPlot3BinDefinitions(label);
+        const definitions = getPlot4BinDefinitions(label);
         const bins = definitions.map((definition) => definition[0]);
 
         try {
             const groups = Object.fromEntries(bins.map((binName) => [binName, []]));
 
             for (const item of data) {
-                const [value, reference] = readPlot3Values(item);
+                const [value, reference] = readPlot4Values(item);
 
                 if (value === null || reference === null) continue;
 
-                const binKey = assignPlot3Bin(reference, definitions);
+                const binKey = assignPlot4Bin(reference, definitions);
 
                 if (binKey !== null && groups[binKey]) {
                     groups[binKey].push(value - reference);
                 }
             }
 
-            const stats = bins.map((binName) => summarizePlot3Bin(groups[binName] || []));
+            const stats = bins.map((binName) => summarizePlot4Bin(groups[binName] || []));
 
             return {
                 bins,

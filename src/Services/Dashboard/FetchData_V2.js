@@ -167,7 +167,7 @@ function setupChartsResizeListener() {
 function computeSectionVitalsAccuracySection(data, setSelectedVital) {
     try {
         const vitalsAccuracySection = processVitalsAccuracySection(data);
-        console.log("vitalsAccuracySection", vitalsAccuracySection);
+        // console.log("vitalsAccuracySection", vitalsAccuracySection);
         const getVitalMetrics = (vital, proportionLabel) => {
             const metrics = vitalsAccuracySection?.[vital];
 
@@ -270,16 +270,16 @@ export async function renderSection3Charts(selectedVital, vdaMetrics, onDayChart
         return true;
     };
 
-    if (
-        !(await renderBatch(
-            () => plotVDPVC(document.getElementById(`${config.idPrefix}0`), { week_dist: metric?.weekDist?.week }, document.getElementById(`${config.idPrefix}day`), onDayChartVisibilityChange),
-            renderDistribution,
-        ))
-    ) {
+    if (!(await renderBatch(() => plotVDPVC(document.getElementById(`${config.idPrefix}0`), { week_dist: metric?.weekDist?.week }, document.getElementById(`${config.idPrefix}day`), onDayChartVisibilityChange), renderDistribution))) {
         return;
     }
 
-    if (!(await renderBatch(() => plotVDA1(document.getElementById(`${config.idPrefix}2`), metric?.plot2, metric?.table, config.xAxisLabel1, config.yAxisLabel1), () => plotVDA5(document.getElementById(`${config.idPrefix}3`), metric?.plot3, config.xAxisLabel4)))) {
+    if (
+        !(await renderBatch(
+            () => plotVDA1(document.getElementById(`${config.idPrefix}2`), metric?.plot2, metric?.table, config.xAxisLabel1, config.yAxisLabel1),
+            () => plotVDA5(document.getElementById(`${config.idPrefix}3`), metric?.plot3, config.xAxisLabel4),
+        ))
+    ) {
         return;
     }
 

@@ -24,7 +24,7 @@ export default async function handleLogin(username, password, rememberMe, naviga
 
         if (response.user) {
             toast.success("Login successful");
-            console.log("User", response.user);
+            // console.log("User", response.user);
             const uid = response.user.uid;
             const path = `/doctors/${uid}/registerId`;
             const dashStatsQuery = query(ref(database, path));

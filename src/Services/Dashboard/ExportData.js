@@ -1,21 +1,19 @@
-import XLSX from "xlsx-js-style";
-
 const columns = [
     ["ts", "Timestamp"],
     ["uid", "Patient UUID"],
     ["age", "Age"],
     ["gender", "Gender"],
     ["docId", "Doctor Registration ID"],
-    ["hr", "Heart Rate (bpm)"],
-    ["ref_hr", "Reference Heart Rate (bpm)"],
-    ["spo2", "SpO₂ (%)"],
-    ["ref_spo2", "Reference SpO₂ (%)"],
-    ["bp", "Blood Pressure (mmHg)"],
-    ["ref_bp", "Reference Blood Pressure (mmHg)"],
-    ["rr", "Respiratory Rate (breaths/min)"],
-    ["ref_rr", "Reference Respiratory Rate (breaths/min)"],
-    ["temp", "Temperature (°C)"],
-    ["ref_temp", "Reference Temperature (°C)"],
+    ["hr", "Heart Rate"],
+    ["ref_hr", "Reference Heart Rate"],
+    ["spo2", "SpO₂"],
+    ["ref_spo2", "Reference SpO₂"],
+    ["bp", "Blood Pressure"],
+    ["ref_bp", "Reference Blood Pressure"],
+    ["rr", "Respiratory Rate"],
+    ["ref_rr", "Reference Respiratory Rate"],
+    ["temp", "Temperature"],
+    ["ref_temp", "Reference Temperature"],
 ];
 
 const cellBorder = {
@@ -25,11 +23,9 @@ const cellBorder = {
     right: { style: "thin", color: { rgb: "D9E1F2" } },
 };
 
-export default function downloadDashboardData(data) {
-    const worksheet = XLSX.utils.aoa_to_sheet([
-        columns.map(([, label]) => label),
-        ...data.map((record) => columns.map(([key]) => record[key] ?? "")),
-    ]);
+export default async function downloadDashboardData(data) {
+    const { default: XLSX } = await import("xlsx-js-style");
+    const worksheet = XLSX.utils.aoa_to_sheet([columns.map(([, label]) => label), ...data.map((record) => columns.map(([key]) => record[key] ?? ""))]);
     const range = XLSX.utils.decode_range(worksheet["!ref"]);
 
     for (let row = range.s.r; row <= range.e.r; row += 1) {

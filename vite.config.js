@@ -10,6 +10,8 @@ export default defineConfig({
         port: 3000,
     },
     build: {
+        // The XLSX export dependency is lazy-loaded and intentionally kept in its own chunk.
+        chunkSizeWarningLimit: 900,
         rollupOptions: {
             output: {
                 manualChunks(id) {
