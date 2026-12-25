@@ -1,15 +1,23 @@
 import logo from "../../assets/logo2.png";
 import LogoutIcon from "@mui/icons-material/Logout";
+import DownloadIcon from "@mui/icons-material/Download";
 import Logout from "../../Services/Login/Logout";
+import downloadDashboardData from "../../Services/Dashboard/ExportData.js";
 import { useNavigate } from "react-router-dom";
 import { useState, useEffect } from "react";
 // MUI Imports
 import Typography from "@mui/material/Typography";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
-export default function Navbar() {
+
+const sectionLinks = [
+    { id: "section3", label: "Accuracy" },
+    { id: "TrialCohortSection", label: "Cohort" },
+];
+
+export default function Navbar({ dashboardData }) {
     const navigate = useNavigate();
-    const [activeSection, setActiveSection] = useState("section1");
+    const [activeSection, setActiveSection] = useState(sectionLinks[0].id);
 
     const scrollToSection = (id) => {
         const el = document.getElementById(id);
@@ -21,7 +29,7 @@ export default function Navbar() {
     };
 
     useEffect(() => {
-        const elements = Array.from(document.querySelectorAll("#section1, #section2, #section3"));
+        const elements = sectionLinks.map(({ id }) => document.getElementById(id)).filter(Boolean);
         if (!elements.length) return;
 
         const updateActiveSection = () => {
@@ -44,11 +52,6 @@ export default function Navbar() {
             window.removeEventListener("resize", updateActiveSection);
         };
     }, []);
-    const sectionLinks = [
-        { id: "section1", label: "Overview" },
-        { id: "section3", label: "Accuracy" },
-        { id: "section2", label: "Cohort" },
-    ];
 
     return (
         <Box
@@ -56,11 +59,11 @@ export default function Navbar() {
                 position: "sticky",
                 top: { xs: 8, sm: 16 },
                 zIndex: 1100,
-                display: "flex",
-                justifyContent: "space-between",
+                display: "grid",
+                gridTemplateColumns: { xs: "1fr auto", sm: "minmax(0, 1fr) auto minmax(0, 1fr)" },
                 alignItems: "center",
-                flexWrap: "wrap",
-                gap: { xs: 0.5, sm: 0 },
+                columnGap: { xs: 1, sm: 2 },
+                rowGap: { xs: 1, sm: 0 },
                 mb: 3,
                 px: { xs: 1.25, sm: 2 },
                 py: 1,
@@ -76,6 +79,8 @@ export default function Navbar() {
                     display: "flex",
                     alignItems: "center",
                     gap: 1.5,
+                    gridColumn: "1 / 2",
+                    gridRow: "1 / 2",
                 }}
             >
                 <Box
@@ -117,11 +122,11 @@ export default function Navbar() {
                 sx={{
                     display: "flex",
                     width: { xs: "100%", sm: "auto" },
-                    overflowX: "auto",
                     gap: 0.5,
-                    pt: 0.5,
-                    pb: 0.25,
-                    order: { xs: 3, sm: 0 },
+                    gridColumn: { xs: "1 / -1", sm: "2 / 3" },
+                    gridRow: { xs: "2 / 3", sm: "1 / 2" },
+                    justifySelf: "center",
+                    justifyContent: "center",
                 }}
             >
                 {sectionLinks.map((section) => (
@@ -160,26 +165,62 @@ export default function Navbar() {
                     </Button>
                 ))}
             </Box>
-            <Button
-                variant="outlined"
-                color="inherit"
-                onClick={() => {
-                    Logout(navigate);
-                }}
+            <Box
                 sx={{
-                    borderColor: "rgba(255,255,255,0.78)",
-                    color: "#ffffff",
-                    textTransform: "none",
-                    fontWeight: 500,
-                    px: { xs: 1, sm: 2.5 },
-                    "&:hover": {
-                        borderColor: "#BBDEFB",
-                        backgroundColor: "rgba(187,222,251,0.15)",
-                    },
+                    display: "flex",
+                    alignItems: "center",
+                    justifySelf: "end",
+                    gridColumn: { xs: "2 / 3", sm: "3 / 4" },
+                    gridRow: "1 / 2",
+                    gap: { xs: 0.5, sm: 1 },
                 }}
             >
-                <LogoutIcon sx={{ mr: 1 }} />
-            </Button>
+                <Button
+                    variant="outlined"
+                    color="inherit"
+                    aria-label="Download Excel"
+                    title="Download Excel"
+                    disabled={!dashboardData?.length}
+                    onClick={() => downloadDashboardData(dashboardData)}
+                    sx={{
+                        borderColor: "rgba(255,255,255,0.78)",
+                        color: "#ffffff",
+                        textTransform: "none",
+                        fontWeight: 500,
+                        minWidth: 40,
+                        px: { xs: 1, sm: 1.5 },
+                        "&:hover": {
+                            borderColor: "#BBDEFB",
+                            backgroundColor: "rgba(187,222,251,0.15)",
+                        },
+                    }}
+                >
+                    <DownloadIcon />
+                </Button>
+                <Button
+                    variant="outlined"
+                    color="inherit"
+                    aria-label="Log out"
+                    title="Log out"
+                    onClick={() => {
+                        Logout(navigate);
+                    }}
+                    sx={{
+                        borderColor: "rgba(255,255,255,0.78)",
+                        color: "#ffffff",
+                        textTransform: "none",
+                        fontWeight: 500,
+                        minWidth: 40,
+                        px: { xs: 1, sm: 1.5 },
+                        "&:hover": {
+                            borderColor: "#BBDEFB",
+                            backgroundColor: "rgba(187,222,251,0.15)",
+                        },
+                    }}
+                >
+                    <LogoutIcon />
+                </Button>
+            </Box>
         </Box>
     );
 }

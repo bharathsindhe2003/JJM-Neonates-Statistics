@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import Box from "@mui/material/Box";
 import Tabs from "@mui/material/Tabs";
 import Tab from "@mui/material/Tab";
@@ -8,6 +8,7 @@ import PLotVDA from "./UI/PlotVDA";
 import { renderSection3Charts } from "../Services/Dashboard/FetchData_V2";
 
 export default function VitalsAccuracySection({ selectedVital, onVitalChange, vdaMetrics }) {
+    const [isDailyChartVisible, setIsDailyChartVisible] = useState(false);
     const vitals = ["HR", "SPO2", "RR", "SBP", "DBP", "TEMP"];
     const currentIndex = Math.max(0, vitals.indexOf(selectedVital));
     const reference_vitals = {
@@ -40,7 +41,12 @@ export default function VitalsAccuracySection({ selectedVital, onVitalChange, vd
     };
 
     useEffect(() => {
-        renderSection3Charts(selectedVital, vdaMetrics);
+        const controller = new AbortController();
+        renderSection3Charts(selectedVital, vdaMetrics, setIsDailyChartVisible, controller.signal).catch((error) => {
+            console.error("Error rendering vitals accuracy charts:", error);
+        });
+
+        return () => controller.abort();
     }, [selectedVital, vdaMetrics]);
 
     return (
@@ -73,7 +79,7 @@ export default function VitalsAccuracySection({ selectedVital, onVitalChange, vd
                 }}
             >
                 {/* First box: heading */}
-                <Heading text="Vitals accuracy" size="h5" type="main" />
+                <Heading text="Vitals accuracy & Clinical Trial Progress" size="h5" type="main" />
             </Box>
             {/* Row 1: single pie chart */}
             <Box
@@ -168,22 +174,22 @@ export default function VitalsAccuracySection({ selectedVital, onVitalChange, vd
                     >
                         <Box sx={{ width: "100%" }}>
                             <Box sx={{ flex: `0 0 ${100 / vitals.length}%`, minWidth: 0 }}>
-                                <PLotVDA id="VDAHR" table_data={reference_vitals.HR} data={vdaMetrics?.HR?.table} isVisible={selectedVital === "HR"} />
+                                <PLotVDA id="VDAHR" table_data={reference_vitals.HR} data={vdaMetrics?.HR?.table} isVisible={selectedVital === "HR"} isDailyChartVisible={isDailyChartVisible} onDailyChartReset={() => setIsDailyChartVisible(false)} />
                             </Box>
                             <Box sx={{ flex: `0 0 ${100 / vitals.length}%`, minWidth: 0 }}>
-                                <PLotVDA id="VDASPO2" table_data={reference_vitals.SPO2} data={vdaMetrics?.SPO2?.table} isVisible={selectedVital === "SPO2"} />
+                                <PLotVDA id="VDASPO2" table_data={reference_vitals.SPO2} data={vdaMetrics?.SPO2?.table} isVisible={selectedVital === "SPO2"} isDailyChartVisible={isDailyChartVisible} onDailyChartReset={() => setIsDailyChartVisible(false)} />
                             </Box>
                             <Box sx={{ flex: `0 0 ${100 / vitals.length}%`, minWidth: 0 }}>
-                                <PLotVDA id="VDARR" table_data={reference_vitals.RR} data={vdaMetrics?.RR?.table} isVisible={selectedVital === "RR"} />
+                                <PLotVDA id="VDARR" table_data={reference_vitals.RR} data={vdaMetrics?.RR?.table} isVisible={selectedVital === "RR"} isDailyChartVisible={isDailyChartVisible} onDailyChartReset={() => setIsDailyChartVisible(false)} />
                             </Box>
                             <Box sx={{ flex: `0 0 ${100 / vitals.length}%`, minWidth: 0 }}>
-                                <PLotVDA id="VDASBP" table_data={reference_vitals.SBP} data={vdaMetrics?.SBP?.table} isVisible={selectedVital === "SBP"} />
+                                <PLotVDA id="VDASBP" table_data={reference_vitals.SBP} data={vdaMetrics?.SBP?.table} isVisible={selectedVital === "SBP"} isDailyChartVisible={isDailyChartVisible} onDailyChartReset={() => setIsDailyChartVisible(false)} />
                             </Box>
                             <Box sx={{ flex: `0 0 ${100 / vitals.length}%`, minWidth: 0 }}>
-                                <PLotVDA id="VDADBP" table_data={reference_vitals.DBP} data={vdaMetrics?.DBP?.table} isVisible={selectedVital === "DBP"} />
+                                <PLotVDA id="VDADBP" table_data={reference_vitals.DBP} data={vdaMetrics?.DBP?.table} isVisible={selectedVital === "DBP"} isDailyChartVisible={isDailyChartVisible} onDailyChartReset={() => setIsDailyChartVisible(false)} />
                             </Box>
                             <Box sx={{ flex: `0 0 ${100 / vitals.length}%`, minWidth: 0 }}>
-                                <PLotVDA id="VDATEMP" table_data={reference_vitals.TEMP} data={vdaMetrics?.TEMP?.table} isVisible={selectedVital === "TEMP"} />
+                                <PLotVDA id="VDATEMP" table_data={reference_vitals.TEMP} data={vdaMetrics?.TEMP?.table} isVisible={selectedVital === "TEMP"} isDailyChartVisible={isDailyChartVisible} onDailyChartReset={() => setIsDailyChartVisible(false)} />
                             </Box>
                         </Box>
                     </Box>

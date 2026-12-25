@@ -1,3 +1,5 @@
+const VITAL_KEYS = ["hr", "ref_hr", "spo2", "ref_spo2", "bp", "ref_bp", "rr", "ref_rr", "temp", "ref_temp"];
+
 export default function preProcess(vitalsData, patientsData) {
     function getGender(gender) {
         if (!gender) return "";
@@ -92,10 +94,8 @@ export default function preProcess(vitalsData, patientsData) {
                     ref_temp: validateNumeric(timestampData.ref_temp ?? ""),
                 };
 
-                const vitalKeys = ["hr", "ref_hr", "spo2", "ref_spo2", "bp", "ref_bp", "rr", "ref_rr", "temp", "ref_temp"];
-
                 // Skip records where all vital values are empty
-                if (vitalKeys.every((key) => record[key] === "" || record[key] === null)) {
+                if (VITAL_KEYS.every((key) => record[key] === "" || record[key] === null)) {
                     return;
                 }
 

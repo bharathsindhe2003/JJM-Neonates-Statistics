@@ -1,6 +1,7 @@
 export default function processVitalsAccuracySection(data) {
     const VALID_SPO2_TS = 1797273000;
     const VALID_HR_TS = 1796841000;
+    const VALID_RR_TS = 1798050600;
 
     function parseBloodPressure(value) {
         if (typeof value !== "string") return [null, null];
@@ -729,25 +730,29 @@ export default function processVitalsAccuracySection(data) {
             spo2: [],
         };
 
+        const vitals = Object.keys(vitalData);
         const hasValidMeasurement = (measurement) => measurement !== "" && measurement != null && Number.isFinite(Number(measurement));
 
         for (const record of data) {
-            for (const vital of Object.keys(vitalData)) {
+            const bloodPressure = parseBloodPressure(record.bp);
+            const referenceBloodPressure = parseBloodPressure(record.ref_bp);
+
+            for (const vital of vitals) {
                 // console.log("Vital", vital);
 
                 let value;
                 let refValue;
-                let timestamp = ["hr", "spo2"].includes(vital) ? Number(record.ts) : null;
+                let timestamp = ["hr", "rr", "spo2"].includes(vital) ? Number(record.ts) : null;
                 if (vital === "sbp" || vital === "dbp") {
                     const componentIndex = vital === "sbp" ? 0 : 1;
-                    value = parseBloodPressure(record.bp)[componentIndex];
-                    refValue = parseBloodPressure(record.ref_bp)[componentIndex];
+                    value = bloodPressure[componentIndex];
+                    refValue = referenceBloodPressure[componentIndex];
                 } else {
                     value = record[vital];
                     refValue = record[`ref_${vital}`];
                 }
 
-                const timestamp_condition = !["hr", "spo2"].includes(vital) || (vital === "hr" && timestamp !== null && timestamp >= VALID_HR_TS) || (vital === "spo2" && timestamp !== null && timestamp >= VALID_SPO2_TS);
+                const timestamp_condition = !["hr", "spo2", "rr"].includes(vital) || (vital === "rr" && timestamp !== null && timestamp >= VALID_RR_TS) || (vital === "hr" && timestamp !== null && timestamp >= VALID_HR_TS) || (vital === "spo2" && timestamp !== null && timestamp >= VALID_SPO2_TS);
 
                 if (hasValidMeasurement(value) && hasValidMeasurement(refValue) && timestamp_condition) {
                     vitalData[vital].push({
@@ -770,7 +775,6 @@ export default function processVitalsAccuracySection(data) {
             const recordV2s = vitalDataV2[vital];
 
             // Clinical Trial Progress
-            console.log(vital, records.length);
             result[vital].weekDist = countWeekDist(recordV2s);
             const [table, plot2] = calculateTableValAndPlot2(records, vital);
 
@@ -788,7 +792,6 @@ export default function processVitalsAccuracySection(data) {
 
             // Error Distribution
             result[vital]["plot4"] = calculatePlot4(records, vital);
-            console.log("result[vital][plot4]", result[vital]["plot4"]);
             // Error Histogram
             result[vital]["plot5"] = calculatePlot5(records, vital);
 

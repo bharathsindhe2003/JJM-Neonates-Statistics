@@ -2,9 +2,9 @@ import { database } from "../Firebase/config.js";
 import { ref, query, orderByChild, get, equalTo } from "firebase/database";
 import { getChartInstance } from "./Echarts/ChartUtils.js";
 import { plotCohortSize, plotCohortAgeDistribution } from "./Echarts/plotCohortSection.js";
-import { plotVDA1, plotVDPHR, plotVDPSPO2, plotVDPRR, plotVDPBP, plotVDPTEMP, plotVDA2, plotVDA3, plotVDPVC, plotVDA4, plotVDA5 } from "./Echarts/PlotVDAChart.js";
+import { plotVDA1, plotVDPHR, plotVDPSPO2, plotVDPRR, plotVDPBP, plotVDPTEMP, plotVDA2, plotVDA3, plotVDPVC, plotVDA4, plotVDA5 } from "./Echarts/PlotVitalsAccuracySection.js";
 import processCohort from "./Compute/ComputeCohortSection.js";
-import processVitalsAccuracySection from "./Compute/ComputeSectionVitalsAccuracySection.js";
+import processVitalsAccuracySection from "./Compute/ComputeVitalsAccuracySection.js";
 import preProcess from "./Compute/PreProcess.js";
 
 const VITAL_CHART_CONFIG = {
@@ -98,6 +98,7 @@ export default async function FetchDatafromFBV2(setSelectedVital) {
         const patientsSnapshot = await get(patientsQuery);
         const patientsData = {};
         const vitalsData = {};
+        let preProcessData = [];
         const icuSvasthyaRefPath = "/icu_svasthya_ref";
         if (patientsSnapshot.exists()) {
             const promises = [];
@@ -129,7 +130,7 @@ export default async function FetchDatafromFBV2(setSelectedVital) {
 
             await Promise.all(promises);
             // console.log(patientsData, vitalsData);
-            const preProcessData = preProcess(vitalsData, patientsData);
+            preProcessData = preProcess(vitalsData, patientsData);
 
             // console.log("Data successfully fetched from Firebase.", preProcessData);
             Promise.all([computeSectionTrialCohortData(preProcessData), computeSectionVitalsAccuracySection(preProcessData, setSelectedVital)]);
@@ -137,7 +138,7 @@ export default async function FetchDatafromFBV2(setSelectedVital) {
             console.log("No patients found.");
         }
         setupChartsResizeListener();
-        return;
+        return preProcessData;
     } catch (error) {
         console.error("Error fetching data from Firebase:", error);
         return;
@@ -171,7 +172,7 @@ function computeSectionVitalsAccuracySection(data, setSelectedVital) {
             const metrics = vitalsAccuracySection?.[vital];
 
             // data not ready for displaying.
-            if (vital == "rr" || vital == "sbp" || vital == "dbp")
+            if (vital == "sbp" || vital == "dbp")
                 return {
                     table: {
                         Mean: "--",
@@ -224,56 +225,67 @@ function computeSectionTrialCohortData(data) {
     }
 }
 
-export function renderSection3Charts(selectedVital, vdaMetrics) {
+function waitForAnimationFrame(signal) {
+    return new Promise((resolve) => {
+        if (signal?.aborted) {
+            resolve(false);
+            return;
+        }
+
+        const frameId = requestAnimationFrame(() => {
+            signal?.removeEventListener("abort", abort);
+            resolve(true);
+        });
+        const abort = () => {
+            cancelAnimationFrame(frameId);
+            resolve(false);
+        };
+        signal?.addEventListener("abort", abort, { once: true });
+    });
+}
+
+export async function renderSection3Charts(selectedVital, vdaMetrics, onDayChartVisibilityChange, signal) {
     const config = VITAL_CHART_CONFIG[selectedVital];
     if (!config) return;
-
     const metric = vdaMetrics?.[selectedVital];
-    plotVDPVC(document.getElementById(`${config.idPrefix}0`), { week_dist: metric?.weekDist?.week });
-    const distributionChart = document.getElementById(`${config.idPrefix}1`);
-    const distribution = metric?.plot1;
 
-    if (selectedVital === "HR") {
-        plotVDPHR(distributionChart, {
-            Normal: distribution?.norm,
-            Bradycardia: distribution?.brady,
-            Tachycardia: distribution?.tachy,
-            Total: distribution?.tot,
-        });
-    } else if (selectedVital === "SPO2") {
-        plotVDPSPO2(distributionChart, {
-            Normal: distribution?.norm,
-            Low: distribution?.low,
-            Total: distribution?.tot,
-        });
-    } else if (selectedVital === "RR") {
-        plotVDPRR(distributionChart, {
-            Eupnea: distribution?.eup,
-            Bradypnea: distribution?.brady,
-            Tachypnea: distribution?.tachy,
-            Total: distribution?.tot,
-        });
-    } else if (selectedVital === "SBP" || selectedVital === "DBP") {
-        plotVDPBP(distributionChart, {
-            "Lower than normal": distribution?.low,
-            Normal: distribution?.norm,
-            Elevated: distribution?.elv,
-            "High (1)": distribution?.h1,
-            "High (2)": distribution?.h2,
-            Total: distribution?.tot,
-        });
-    } else if (selectedVital === "TEMP") {
-        plotVDPTEMP(distributionChart, {
-            "Lower than normal": distribution?.low,
-            Normal: distribution?.norm,
-            "Higher than normal": distribution?.high,
-            Total: distribution?.tot,
-        });
+    const distributionChart = document.getElementById(`${config.idPrefix}1`);
+    const renderDistribution = () => {
+        if (selectedVital === "HR") {
+            plotVDPHR(distributionChart, metric?.plot1);
+        } else if (selectedVital === "SPO2") {
+            plotVDPSPO2(distributionChart, metric?.plot1);
+        } else if (selectedVital === "RR") {
+            plotVDPRR(distributionChart, metric?.plot1);
+        } else if (selectedVital === "SBP" || selectedVital === "DBP") {
+            plotVDPBP(distributionChart, metric?.plot1);
+        } else if (selectedVital === "TEMP") {
+            plotVDPTEMP(distributionChart, metric?.plot1);
+        }
+    };
+
+    const renderBatch = async (...plots) => {
+        if (!(await waitForAnimationFrame(signal))) return false;
+        plots.forEach((plot) => plot());
+        return true;
+    };
+
+    if (
+        !(await renderBatch(
+            () => plotVDPVC(document.getElementById(`${config.idPrefix}0`), { week_dist: metric?.weekDist?.week }, document.getElementById(`${config.idPrefix}day`), onDayChartVisibilityChange),
+            renderDistribution,
+        ))
+    ) {
+        return;
     }
 
-    plotVDA1(document.getElementById(`${config.idPrefix}2`), metric?.plot2, metric?.table, config.xAxisLabel1, config.yAxisLabel1);
-    plotVDA5(document.getElementById(`${config.idPrefix}3`), metric?.plot3, config.xAxisLabel4);
-    plotVDA3(document.getElementById(`${config.idPrefix}4`), metric?.plot4, config.xAxisLabel4, config.yAxisLabel4);
-    plotVDA4(document.getElementById(`${config.idPrefix}5`), metric?.plot5, config.xAxisLabel5, config.yAxisLabel5);
-    plotVDA2(document.getElementById(`${config.idPrefix}6`), metric?.plot6, config.xAxisLabel2, config.yAxisLabel2);
+    if (!(await renderBatch(() => plotVDA1(document.getElementById(`${config.idPrefix}2`), metric?.plot2, metric?.table, config.xAxisLabel1, config.yAxisLabel1), () => plotVDA5(document.getElementById(`${config.idPrefix}3`), metric?.plot3, config.xAxisLabel4)))) {
+        return;
+    }
+
+    await renderBatch(
+        () => plotVDA3(document.getElementById(`${config.idPrefix}4`), metric?.plot4, config.xAxisLabel4, config.yAxisLabel4),
+        () => plotVDA4(document.getElementById(`${config.idPrefix}5`), metric?.plot5, config.xAxisLabel5, config.yAxisLabel5),
+        () => plotVDA2(document.getElementById(`${config.idPrefix}6`), metric?.plot6, config.xAxisLabel2, config.yAxisLabel2),
+    );
 }

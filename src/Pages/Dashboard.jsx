@@ -14,12 +14,14 @@ import Navbar from "../Components/UI/Navbar";
 import Footer from "../Components/UI/Footer";
 export default function Page2() {
     const [vdaMetrics, setVdaMetrics] = useState(null);
+    const [dashboardData, setDashboardData] = useState([]);
     const [selectedVital, setSelectedVital] = useState("HR");
     const [loading, setLoading] = useState(true);
     useEffect(() => {
         async function getExcelData() {
             setLoading(true);
-            const _ = await FetchDatafromFBV2(setVdaMetrics);
+            const data = await FetchDatafromFBV2(setVdaMetrics);
+            setDashboardData(data);
             setLoading(false);
         }
         getExcelData();
@@ -40,7 +42,7 @@ export default function Page2() {
             <Backdrop sx={{ color: "#fff", zIndex: (theme) => theme.zIndex.drawer + 1 }} open={loading}>
                 <CircularProgress color="inherit" />
             </Backdrop>
-            <Navbar />
+            <Navbar dashboardData={dashboardData} />
             <VitalsAccuracySection selectedVital={selectedVital} onVitalChange={handleVitalChange} vdaMetrics={vdaMetrics} />
             <TrialCohortSection />
             <Footer />

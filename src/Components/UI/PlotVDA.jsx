@@ -1,7 +1,11 @@
 import Box from "@mui/material/Box";
+import IconButton from "@mui/material/IconButton";
+import RestartAltIcon from "@mui/icons-material/RestartAlt";
 import TableComponent from "./TableComponent";
 import Heading from "./Heading";
-export default function PLotVDA({ id, table_data, data, isVisible = true }) {
+import { getChartInstance } from "../../Services/Dashboard/Echarts/ChartUtils.js";
+
+export default function PLotVDA({ id, table_data, data, isVisible = true, isDailyChartVisible = false, onDailyChartReset }) {
     const layout = [
         { name: "Clinical Trial Progress", idNumber: 0 },
         { name: "Vital Distribution", idNumber: 1 },
@@ -16,6 +20,10 @@ export default function PLotVDA({ id, table_data, data, isVisible = true }) {
 
     const chartLayout = layout.slice(1);
     const barChart = layout[0];
+    const resetDailyChart = () => {
+        getChartInstance(document.getElementById(id + "day"))?.clear();
+        onDailyChartReset?.();
+    };
 
     return (
         <Box id={id} sx={{ display: "block" }}>
@@ -45,6 +53,11 @@ export default function PLotVDA({ id, table_data, data, isVisible = true }) {
                 >
                     <Heading text={barChart.name} size="subtitle1" type="normal" />
                 </Box>
+                {isDailyChartVisible && (
+                    <IconButton aria-label="Reset daily chart" title="Reset daily chart" onClick={resetDailyChart} sx={{ position: "absolute", top: 8, right: 8, zIndex: 1, color: "primary.main" }}>
+                        <RestartAltIcon />
+                    </IconButton>
+                )}
                 <Box
                     id={id + barChart.idNumber}
                     className="echart-container"
@@ -57,6 +70,24 @@ export default function PLotVDA({ id, table_data, data, isVisible = true }) {
                         alignItems: "center",
                     }}
                 />
+                <Box
+                    id={id + "day-container"}
+                    sx={{
+                        display: isDailyChartVisible ? "block" : "none",
+                        width: "100%",
+                        height: { xs: 300, sm: 400 },
+                    }}
+                >
+                    <Box
+                        id={id + "day"}
+                        className="echart-container"
+                        sx={{
+                            width: "100%",
+                            height: "100%",
+                            p: { xs: 0.5, sm: 1 },
+                        }}
+                    />
+                </Box>
             </Box>
             <Box
                 sx={{

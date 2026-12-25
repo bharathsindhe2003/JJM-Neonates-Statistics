@@ -25,13 +25,13 @@ function formatTimestamp(timestampRange) {
     return "";
 }
 
-function plotVDPVC(main_bar, data, day_bar, day_container) {
+function plotVDPVC(main_bar, data, day_bar, onDayChartVisibilityChange) {
     try {
         if (!main_bar) return;
 
         const chart = getChart(main_bar);
         const dayChart = day_bar ? getChart(day_bar) : null;
-        if (day_container) day_container.style.display = "none";
+        onDayChartVisibilityChange?.(false);
         if (dayChart) dayChart.clear();
         chart.off("click");
 
@@ -108,9 +108,9 @@ function plotVDPVC(main_bar, data, day_bar, day_container) {
             const selectedWeek = week_dist[weekKey];
             if (!selectedWeek) return;
 
-            if (day_container) day_container.style.display = "block";
+            onDayChartVisibilityChange?.(true);
             plotVDPVCWeekDays(dayChart, selectedWeek, `Week ${params.dataIndex + 1}`);
-            dayChart.resize();
+            requestAnimationFrame(() => dayChart.resize());
         });
     } catch (error) {
         console.error("Error in plotVDPVC:", error);
@@ -189,18 +189,14 @@ function plotVDPHR(small_pie_hr, data_hr) {
         if (!small_pie_hr) return;
 
         const chart = getChart(small_pie_hr);
-        if (!hasChartData([data_hr?.Normal, data_hr?.Bradycardia, data_hr?.Tachycardia])) {
+        if (!hasChartData([data_hr?.norm, data_hr?.brady, data_hr?.tachy])) {
             showNoData(chart);
             return;
         }
 
-        const normal = Number(data_hr.Normal) || 0;
-        const brady = Number(data_hr.Bradycardia) || 0;
-        const tachy = Number(data_hr.Tachycardia) || 0;
-        const total = Number(data_hr.Total) || 0;
         const option = {
             title: {
-                text: `Total: ${total}`,
+                text: `Total: ${Number(data_hr?.tot) || 0}`,
                 left: "center",
                 top: "center",
                 textStyle: {
@@ -239,17 +235,17 @@ function plotVDPHR(small_pie_hr, data_hr) {
                     },
                     data: [
                         {
-                            value: brady,
+                            value: Number(data_hr?.brady) || 0,
                             name: "Bradycardia (<100)",
                             itemStyle: { color: "#90caf9" },
                         },
                         {
-                            value: normal,
+                            value: Number(data_hr?.norm) || 0,
                             name: "Normal (100-160)",
                             itemStyle: { color: "#26a69a" },
                         },
                         {
-                            value: tachy,
+                            value: Number(data_hr?.tachy) || 0,
                             name: "Tachycardia (>160)",
                             itemStyle: { color: "#ef5350" },
                         },
@@ -270,17 +266,14 @@ function plotVDPSPO2(small_pie_spo2, data_spo2) {
         if (!small_pie_spo2) return;
 
         const chart = getChart(small_pie_spo2);
-        if (!hasChartData([data_spo2?.Normal, data_spo2?.Low])) {
+        if (!hasChartData([data_spo2?.norm, data_spo2?.low])) {
             showNoData(chart);
             return;
         }
 
-        const normal = Number(data_spo2.Normal) || 0;
-        const low = Number(data_spo2.Low) || 0;
-        const total = Number(data_spo2.Total) || 0;
         const option = {
             title: {
-                text: `Total: ${total}`,
+                text: `Total: ${Number(data_spo2?.tot) || 0}`,
                 left: "center",
                 top: "center",
 
@@ -319,9 +312,9 @@ function plotVDPSPO2(small_pie_spo2, data_spo2) {
                         show: false,
                     },
                     data: [
-                        { value: low, name: "Low (<95%)", itemStyle: { color: "#90caf9" } },
+                        { value: Number(data_spo2?.low) || 0, name: "Low (<95%)", itemStyle: { color: "#90caf9" } },
                         {
-                            value: normal,
+                            value: Number(data_spo2?.norm) || 0,
                             name: "Normal (≥95%)",
                             itemStyle: { color: "#26a69a" },
                         },
@@ -342,18 +335,14 @@ function plotVDPRR(small_pie_rr, data_rr) {
         if (!small_pie_rr) return;
 
         const chart = getChart(small_pie_rr);
-        if (!hasChartData([data_rr?.Eupnea, data_rr?.Bradypnea, data_rr?.Tachypnea])) {
+        if (!hasChartData([data_rr?.eup, data_rr?.brady, data_rr?.tachy])) {
             showNoData(chart);
             return;
         }
 
-        const eupnea = Number(data_rr.Eupnea) || 0;
-        const brady = Number(data_rr.Bradypnea) || 0;
-        const tachy = Number(data_rr.Tachypnea) || 0;
-        const total = Number(data_rr.Total) || 0;
         const option = {
             title: {
-                text: `Total: ${total}`,
+                text: `Total: ${Number(data_rr?.tot) || 0}`,
                 left: "center",
                 top: "center",
 
@@ -393,17 +382,17 @@ function plotVDPRR(small_pie_rr, data_rr) {
                     },
                     data: [
                         {
-                            value: eupnea,
+                            value: Number(data_rr?.eup) || 0,
                             name: "Eupnea (12-20)",
                             itemStyle: { color: "#26a69a" },
                         },
                         {
-                            value: brady,
+                            value: Number(data_rr?.brady) || 0,
                             name: "Bradypnea (<12)",
                             itemStyle: { color: "#90caf9" },
                         },
                         {
-                            value: tachy,
+                            value: Number(data_rr?.tachy) || 0,
                             name: "Tachypnea (>20)",
                             itemStyle: { color: "#ef5350" },
                         },
@@ -423,42 +412,41 @@ function plotVDPBP(small_pie_bp, data_bp) {
     if (!small_pie_bp) return;
 
     const chart = getChart(small_pie_bp);
-    if (!hasChartData([data_bp?.["Lower than normal"], data_bp?.Normal, data_bp?.Elevated, data_bp?.["High (1)"], data_bp?.["High (2)"]])) {
+    if (!hasChartData([data_bp?.low, data_bp?.norm, data_bp?.elv, data_bp?.h1, data_bp?.h2])) {
         showNoData(chart);
         return;
     }
 
     const data = [
         {
-            value: Number(data_bp["High (2)"]) || 0,
+            value: Number(data_bp?.h2) || 0,
             name: "High (2)",
             itemStyle: { color: "#c62828" },
         },
         {
-            value: Number(data_bp["High (1)"]) || 0,
+            value: Number(data_bp?.h1) || 0,
             name: "High (1)",
             itemStyle: { color: "#ef5350" },
         },
         {
-            value: Number(data_bp.Elevated) || 0,
+            value: Number(data_bp?.elv) || 0,
             name: "Elevated",
             itemStyle: { color: "#ffb74d" },
         },
         {
-            value: Number(data_bp.Normal) || 0,
+            value: Number(data_bp?.norm) || 0,
             name: "Normal",
             itemStyle: { color: "#26a69a" },
         },
         {
-            value: Number(data_bp["Lower than normal"]) || 0,
+            value: Number(data_bp?.low) || 0,
             name: "Lower than normal",
             itemStyle: { color: "#90caf9" },
         },
     ];
-    const Total = Number(data_bp.Total) || 0;
     const option = {
         title: {
-            text: `Total: ${Total}`,
+            text: `Total: ${Number(data_bp?.tot) || 0}`,
             left: "center",
             top: "center",
 
@@ -509,31 +497,30 @@ function plotVDPTEMP(small_pie_temp, data_temp) {
     if (!small_pie_temp) return;
 
     const chart = getChart(small_pie_temp);
-    if (!hasChartData([data_temp?.["Lower than normal"], data_temp?.Normal, data_temp?.["Higher than normal"]])) {
+    if (!hasChartData([data_temp?.low, data_temp?.norm, data_temp?.high])) {
         showNoData(chart);
         return;
     }
     const data = [
         {
-            value: Number(data_temp["Higher than normal"]) || 0,
+            value: Number(data_temp?.high) || 0,
             name: "Higher than normal",
             itemStyle: { color: "#c62828" },
         },
         {
-            value: Number(data_temp.Normal) || 0,
+            value: Number(data_temp?.norm) || 0,
             name: "Normal",
             itemStyle: { color: "#26a69a" },
         },
         {
-            value: Number(data_temp["Lower than normal"]) || 0,
+            value: Number(data_temp?.low) || 0,
             name: "Lower than normal",
             itemStyle: { color: "#90caf9" },
         },
     ];
-    const Total = Number(data_temp.Total) || 0;
     const option = {
         title: {
-            text: `Total: ${Total}`,
+            text: `Total: ${Number(data_temp?.tot) || 0}`,
             left: "center",
             top: "center",
 
