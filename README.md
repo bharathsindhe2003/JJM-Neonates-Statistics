@@ -147,3 +147,22 @@ Before deploying:
 Feature:
 
 1. Base Version.
+
+### Version 0.1.1
+
+Feature:
+
+1. Made the web application dynamic.
+2. Combined the Vitals Accuracy and Clinical Trial Progress charts.
+3. Updated the Error Histogram for Temperature.
+4. Updated the Error Distribution chart grouping to match the Vital Distribution chart groups.
+5. Respiratory Rate (RR):
+    - All available data are used for the Vital Distribution and Clinical Trial Progress charts.
+    - Data from 24-05-2026 onward are used for the remaining five charts and the table.
+
+### Version 0.1.2
+
+Feature:
+
+1. Made the Daily Data Points chart visible by default.
+2. By default the last week data will be displayed in Daily Data Points chart.
