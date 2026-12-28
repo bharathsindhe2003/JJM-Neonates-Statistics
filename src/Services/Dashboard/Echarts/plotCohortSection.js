@@ -100,7 +100,8 @@ function plotCohortAgeDistribution(main_bar, age_dist) {
                 left: "2%",
                 right: "2%",
                 bottom: "20%",
-                containLabel: true,
+                outerBoundsMode: "same",
+                outerBoundsContain: "axisLabel",
             },
             xAxis: {
                 type: "category",

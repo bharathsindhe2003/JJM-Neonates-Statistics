@@ -39,6 +39,7 @@ export function getChart(element) {
 }
 
 export function getChartInstance(element) {
+  if (!element) return null;
   return echarts.getInstanceByDom(element);
 }
 

@@ -153,6 +153,7 @@ function setupChartsResizeListener() {
     const handleResize = () => {
         const containers = document.querySelectorAll(".echart-container");
         containers.forEach((el) => {
+            if (!el.clientWidth || !el.clientHeight) return;
             const chart = getChartInstance(el);
             if (chart) {
                 chart.resize();

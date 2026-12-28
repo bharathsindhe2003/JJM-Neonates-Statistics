@@ -1,5 +1,6 @@
-import { getChart, hasChartData, showNoData } from "./ChartUtils.js";
+import { getChart, getChartInstance, hasChartData, showNoData } from "./ChartUtils.js";
 
+const weekChartInteractions = new WeakMap();
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 const formatDate = (timestamp) => {
@@ -30,9 +31,9 @@ function plotVDPVC(main_bar, data, day_bar, onDayChartVisibilityChange) {
         if (!main_bar) return;
 
         const chart = getChart(main_bar);
-        const dayChart = day_bar ? getChart(day_bar) : null;
+        const dayChart = day_bar ? getChartInstance(day_bar) : null;
         onDayChartVisibilityChange?.(false);
-        if (dayChart) dayChart.clear();
+        dayChart?.clear();
         chart.off("click");
 
         const week_dist = data?.week_dist;
@@ -49,6 +50,12 @@ function plotVDPVC(main_bar, data, day_bar, onDayChartVisibilityChange) {
         }
 
         const weekLabels = weekKeys.map((weekKey, index) => `Week ${index + 1}`);
+        const selectedIndex = weekKeys.length - 1;
+        const getWeekBarData = (selectedWeekIndex) =>
+            values.map((value, index) => ({
+                value,
+                itemStyle: { color: index === selectedWeekIndex ? "#e65100" : "#1e88e5" },
+            }));
         const option = {
             tooltip: {
                 trigger: "axis",
@@ -63,15 +70,19 @@ function plotVDPVC(main_bar, data, day_bar, onDayChartVisibilityChange) {
                 },
             },
             grid: {
-                top: "10%",
-                left: "1%",
-                right: "3%",
+                top: "5%",
+                left: "5%",
+                right: "5%",
                 bottom: "5%",
-                containLabel: true,
+                outerBoundsMode: "same",
+                outerBoundsContain: "axisLabel",
             },
             xAxis: {
                 type: "category",
                 name: "Weeks",
+                nameLocation: "middle",
+                nameGap: 24,
+                nameTextStyle: { fontSize: 10 },
                 data: weekLabels,
                 axisTick: { alignWithLabel: true },
                 axisLabel: {
@@ -82,6 +93,9 @@ function plotVDPVC(main_bar, data, day_bar, onDayChartVisibilityChange) {
             yAxis: {
                 type: "value",
                 name: "Data Points",
+                nameLocation: "middle",
+                nameGap: 40,
+                nameTextStyle: { fontSize: 10 },
                 min: 0,
                 axisLabel: {
                     fontSize: 8,
@@ -91,33 +105,72 @@ function plotVDPVC(main_bar, data, day_bar, onDayChartVisibilityChange) {
                 {
                     name: "Data Points",
                     type: "bar",
-                    data: values,
+                    data: getWeekBarData(selectedIndex),
                     cursor: "pointer",
-                    itemStyle: {
-                        color: "#1e88e5",
-                    },
                 },
             ],
         };
 
         chart.setOption(option, true);
-        chart.on("click", (params) => {
-            if (params.componentType !== "series" || params.seriesType !== "bar" || !dayChart) return;
+        const selectedWeek = week_dist[weekKeys[selectedIndex]];
+        const renderDailyChart = (week) => {
+            if (!day_bar) return;
+            requestAnimationFrame(() => {
+                if (!day_bar.isConnected || !day_bar.clientWidth || !day_bar.clientHeight) return;
+                const visibleDayChart = getChart(day_bar);
+                plotVDPVCWeekDays(visibleDayChart, week);
+                visibleDayChart.resize();
+            });
+        };
+        if (day_bar && selectedWeek) {
+            const weekLabel = `Week ${selectedIndex + 1}`;
+            onDayChartVisibilityChange?.(true, weekLabel);
+            renderDailyChart(selectedWeek);
+        }
 
-            const weekKey = weekKeys[params.dataIndex];
+        const selectWeek = (selectedWeekIndex) => {
+            if (!day_bar || !Number.isInteger(selectedWeekIndex) || selectedWeekIndex < 0 || selectedWeekIndex >= weekKeys.length) return;
+            const weekKey = weekKeys[selectedWeekIndex];
             const selectedWeek = week_dist[weekKey];
             if (!selectedWeek) return;
 
-            onDayChartVisibilityChange?.(true);
-            plotVDPVCWeekDays(dayChart, selectedWeek, `Week ${params.dataIndex + 1}`);
-            requestAnimationFrame(() => dayChart.resize());
-        });
+            chart.setOption({ series: [{ data: getWeekBarData(selectedWeekIndex) }] });
+            const weekLabel = `Week ${selectedWeekIndex + 1}`;
+            onDayChartVisibilityChange?.(true, weekLabel);
+            renderDailyChart(selectedWeek);
+        };
+        let interaction = weekChartInteractions.get(chart);
+        if (!interaction) {
+            interaction = { selectWeek };
+            const element = chart.getDom();
+            const getPoint = (event) => {
+                const bounds = element.getBoundingClientRect();
+                return [event.clientX - bounds.left, event.clientY - bounds.top];
+            };
+            element.addEventListener("click", (event) => {
+                const point = getPoint(event);
+                if (!point.every(Number.isFinite) || !chart.containPixel({ gridIndex: 0 }, point)) return;
+                const category = chart.convertFromPixel({ xAxisIndex: 0 }, point[0]);
+                interaction.selectWeek(Math.round(Number(category)));
+            });
+            element.addEventListener("mousemove", (event) => {
+                const point = getPoint(event);
+                const isInsideGrid = point.every(Number.isFinite) && chart.containPixel({ gridIndex: 0 }, point);
+                element.style.cursor = isInsideGrid ? "pointer" : "";
+            });
+            element.addEventListener("mouseleave", () => {
+                element.style.cursor = "";
+            });
+            weekChartInteractions.set(chart, interaction);
+        } else {
+            interaction.selectWeek = selectWeek;
+        }
     } catch (error) {
         console.error("Error in plotVDPVC:", error);
     }
 }
 
-function plotVDPVCWeekDays(chart, week, weekLabel) {
+function plotVDPVCWeekDays(chart, week) {
     const day_dist = week?.day;
     if (!day_dist || typeof day_dist !== "object") {
         showNoData(chart);
@@ -133,11 +186,6 @@ function plotVDPVCWeekDays(chart, week, weekLabel) {
 
     chart.setOption(
         {
-            title: {
-                text: `${weekLabel} - Daily Data Points`,
-                left: "center",
-                textStyle: { fontSize: 14, fontWeight: "normal" },
-            },
             tooltip: {
                 trigger: "axis",
                 axisPointer: { type: "shadow" },
@@ -149,22 +197,29 @@ function plotVDPVCWeekDays(chart, week, weekLabel) {
                 },
             },
             grid: {
-                top: "20%",
-                left: "1%",
-                right: "3%",
+                top: "5%",
+                left: "5%",
+                right: "5%",
                 bottom: "5%",
-                containLabel: true,
+                outerBoundsMode: "same",
+                outerBoundsContain: "axisLabel",
             },
             xAxis: {
                 type: "category",
                 name: "Days",
-                data: dayKeys.map((_, index) => `Day ${index + 1}`),
+                nameLocation: "middle",
+                nameGap: 24,
+                nameTextStyle: { fontSize: 10 },
+                data: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
                 axisTick: { alignWithLabel: true },
                 axisLabel: { fontSize: 8, hideOverlap: true },
             },
             yAxis: {
                 type: "value",
                 name: "Data Points",
+                nameLocation: "middle",
+                nameGap: 40,
+                nameTextStyle: { fontSize: 10 },
                 min: 0,
                 axisLabel: { fontSize: 8 },
             },
@@ -648,7 +703,8 @@ function plotVDA1(plot, data, otherValues, xAxisLabel, yAxisLabel) {
                 left: "5%",
                 right: "5%",
                 bottom: "20%",
-                containLabel: true,
+                outerBoundsMode: "same",
+                outerBoundsContain: "axisLabel",
             },
             dataZoom: [
                 {
@@ -814,7 +870,8 @@ function plotVDA2(plot, data, xAxisLabel, yAxisLabel) {
                 left: "5%",
                 right: "5%",
                 bottom: "20%",
-                containLabel: true,
+                outerBoundsMode: "same",
+                outerBoundsContain: "axisLabel",
             },
             dataZoom: [
                 {
@@ -950,7 +1007,8 @@ function plotVDA3(plot, data, xAxisLabel, yAxisLabel) {
                 right: "5%",
                 left: "5%",
                 bottom: "10%",
-                containLabel: true,
+                outerBoundsMode: "same",
+                outerBoundsContain: "axisLabel",
             },
             xAxis: {
                 type: "value",
@@ -1052,7 +1110,8 @@ function plotVDA4(plot, data, xAxisLabel, yAxisLabel) {
                 left: "5%",
                 right: "5%",
                 bottom: "18%",
-                containLabel: true,
+                outerBoundsMode: "same",
+                outerBoundsContain: "axisLabel",
             },
             xAxis: {
                 type: "category",
@@ -1122,7 +1181,8 @@ function plotVDA5(plot, data, xAxisLabel) {
                 left: "5%",
                 right: "5%",
                 bottom: "10%",
-                containLabel: true,
+                outerBoundsMode: "same",
+                outerBoundsContain: "axisLabel",
             },
             xAxis: {
                 type: "value",
